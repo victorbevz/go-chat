@@ -1,0 +1,23 @@
+# IDE
+.idea/
+.vscode/
+
+# Go binaries
+*.exe
+*.test
+*.out
+/bin/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Personal documentation
+LEARNING_PROGRESS.md
+ROADMAP.md
+DEVLOG.md
