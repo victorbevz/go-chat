@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"sync"
+	"testing"
+)
 
 func TestMessageStoreAdd(t *testing.T) {
 	store := MessageStore{
@@ -86,4 +89,39 @@ func TestMessageStoreGetAllIndependentCopy(t *testing.T) {
 		t.Fatalf("Expected: Hello, got: %s", original[0].Text)
 	}
 
+}
+
+func TestMessageStoreConcurrentAdd(t *testing.T) {
+	store := MessageStore{
+		nextID: 1,
+	}
+	var wg sync.WaitGroup
+	wg.Add(100)
+
+	for range 100 {
+		go func() {
+			defer wg.Done()
+			store.Add("Viktor", "Hello")
+		}()
+	}
+	wg.Wait()
+	messages := store.GetAll()
+	if len(messages) != 100 {
+		t.Fatalf("Expected: 100, got: %d", len(messages))
+	}
+	seen := make(map[int]bool)
+	for _, msg := range messages {
+		if seen[msg.ID] {
+			t.Fatalf("Duplicate ID: %d", msg.ID)
+		}
+
+		seen[msg.ID] = true
+
+		if msg.ID < 1 || msg.ID > 100 {
+			t.Fatalf("Invalid ID: %d ", msg.ID)
+		}
+	}
+	if store.nextID != 101 {
+		t.Fatalf("Expected: 101, got: %d", store.nextID)
+	}
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -14,6 +15,7 @@ type Message struct {
 }
 
 type MessageStore struct {
+	mu       sync.Mutex
 	messages []Message
 	nextID   int
 }
@@ -35,6 +37,8 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (res *MessageStore) Add(username string, text string) Message {
+	res.mu.Lock()
+	defer res.mu.Unlock()
 	msg := Message{}
 	msg.ID = res.nextID
 	msg.Username = username
@@ -47,6 +51,8 @@ func (res *MessageStore) Add(username string, text string) Message {
 
 func (res *MessageStore) GetAll() []Message {
 	messageList := make([]Message, 0)
+	res.mu.Lock()
+	defer res.mu.Unlock()
 	for _, msg := range res.messages {
 		messageList = append(messageList, msg)
 	}
