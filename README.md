@@ -1,26 +1,32 @@
 # Go Chat
 
-Go Chat is a real-time chat backend in early development. The current version
-runs a local HTTP server with a single health check endpoint. Chat rooms,
-message history, and live messaging over WebSocket are planned.
+Go Chat is a chat backend built with Go's standard library. The HTTP API
+accepts messages and returns each saved message with a server-generated ID
+and a UTC timestamp.
+
+Messages live in memory. A mutex protects the message list and ID counter
+during concurrent requests. Restarting the server clears the messages and
+resets the next ID to 1.
 
 ## Run locally
 
-Use Go 1.27.5 or later. The server uses only the Go standard library.
-
-From the project root, run
+Install Go 1.27.5 or later. From the project root, run
 
 ```sh
 go run .
 ```
 
-The server listens on `127.0.0.1:8080`. Keep the terminal open while you
-check the endpoint. Press Ctrl+C to stop the server.
+The server listens on `http://127.0.0.1:8080`. Keep it running and open a
+second terminal for the requests below. Press Ctrl+C to stop it.
 
-## Check the server
+## HTTP API
 
-Open [http://127.0.0.1:8080/health](http://127.0.0.1:8080/health) in a
-browser or run the following command in a second terminal.
+| Method | Path | Successful response |
+| --- | --- | --- |
+| GET | `/health` | `200 OK` with the plain text body `ok` |
+| POST | `/messages` | `201 Created` with the saved message as JSON |
+
+### Check server health
 
 ```sh
 curl -i http://127.0.0.1:8080/health
@@ -28,5 +34,75 @@ curl -i http://127.0.0.1:8080/health
 
 In Windows PowerShell, use `curl.exe` in place of `curl`.
 
-A successful `GET /health` request returns `200 OK` with the plain text
-body `ok`.
+### Create a message
+
+Send a JSON object with two required strings, `username` and `text`.
+The server trims leading and trailing whitespace from both fields and
+preserves spaces between words. The client supplies the username, so it
+does not establish the sender's identity.
+
+**Bash**
+
+```bash
+curl -i http://127.0.0.1:8080/messages \
+  -H 'Content-Type: application/json' \
+  --data '{"username":"  Viktor  ","text":"  Hello world  "}'
+```
+
+**PowerShell**
+
+```powershell
+'{"username":"  Viktor  ","text":"  Hello world  "}' |
+  curl.exe -i http://127.0.0.1:8080/messages -H "Content-Type: application/json" --data-binary "@-"
+```
+
+**Example response** for the first message after startup
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "id": 1,
+  "username": "Viktor",
+  "text": "Hello world",
+  "created_at": "2026-12-22T17:43:56.472486Z"
+}
+```
+
+### Error responses
+
+Rejected messages leave the store and the next ID unchanged. Error bodies
+are plain text.
+
+| Condition | Status | Response body |
+| --- | --- | --- |
+| The request body cannot be decoded | 400 | `Invalid JSON` |
+| Username is missing, empty, or whitespace only | 400 | `Username is required` |
+| Text is missing, empty, or whitespace only | 400 | `Text is required` |
+
+The server checks the username first. If both fields are empty, the response
+is `Username is required`.
+
+## Tests
+
+Run the storage and HTTP handler tests from the project root.
+
+```sh
+go test -v ./...
+```
+
+To check for data races, including during concurrent message creation, run
+
+```sh
+go test -race ./...
+```
+
+The [Go race detector](https://go.dev/doc/articles/race_detector) requires
+cgo. On Windows, a compatible C compiler must be available on your PATH.
+
+## Roadmap
+
+The next endpoint is `GET /messages` for listing messages. Planned features
+include chat rooms, PostgreSQL persistence, authentication, and real-time
+delivery over WebSocket.

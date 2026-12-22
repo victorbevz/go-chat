@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"log"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -20,9 +22,25 @@ type MessageStore struct {
 	nextID   int
 }
 
+type CreateMessageRequest struct {
+	Username string `json:"username"`
+	Text     string `json:"text"`
+}
+
+type Server struct {
+	store *MessageStore
+}
+
 func main() {
+	store := &MessageStore{
+		nextID: 1,
+	}
+	server := &Server{
+		store: store,
+	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", healthHandler)
+	mux.HandleFunc("GET /health", server.healthHandler)
+	mux.HandleFunc("POST /messages", server.createMessageHandler)
 
 	err := http.ListenAndServe("127.0.0.1:8080", mux)
 	if err != nil {
@@ -30,7 +48,7 @@ func main() {
 	}
 }
 
-func healthHandler(w http.ResponseWriter, r *http.Request) {
+func (res *Server) healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("ok"))
 
@@ -57,4 +75,32 @@ func (res *MessageStore) GetAll() []Message {
 		messageList = append(messageList, msg)
 	}
 	return messageList
+}
+
+func (res *Server) createMessageHandler(w http.ResponseWriter, r *http.Request) {
+	req := CreateMessageRequest{}
+	decoder := json.NewDecoder(r.Body)
+	err := decoder.Decode(&req)
+	if err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+	username := strings.TrimSpace(req.Username)
+	text := strings.TrimSpace(req.Text)
+	if username == "" {
+		http.Error(w, "Username is required", http.StatusBadRequest)
+		return
+	}
+	if text == "" {
+		http.Error(w, "Text is required", http.StatusBadRequest)
+		return
+	}
+	msg := res.store.Add(username, text)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	err = json.NewEncoder(w).Encode(msg)
+	if err != nil {
+		log.Println(err)
+	}
+
 }
