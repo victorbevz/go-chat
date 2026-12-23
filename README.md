@@ -1,7 +1,7 @@
 # Go Chat
 
 Go Chat is a chat backend built with Go's standard library. Clients can
-post messages and retrieve the full conversation over HTTP. The server
+post messages, list the conversation, or fetch a single message by ID. The server
 assigns each message a unique ID and a UTC timestamp.
 
 Messages live in memory. A mutex protects the message list and ID counter
@@ -26,6 +26,7 @@ second terminal for the requests below. Press Ctrl+C to stop it.
 | GET | `/health` | `200 OK` with the plain text body `ok` |
 | POST | `/messages` | `201 Created` with the saved message as JSON |
 | GET | `/messages` | `200 OK` with a JSON array in insertion order |
+| GET | `/messages/{id}` | `200 OK` with a single message as a JSON object |
 
 ### Check server health
 
@@ -103,6 +104,27 @@ Content-Type: application/json
 ]
 ```
 
+### Get a message by ID
+
+Use the positive integer ID returned by `POST /messages`. To retrieve the
+first message created in the example above, run
+
+```sh
+curl -i http://127.0.0.1:8080/messages/1
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": 1,
+  "username": "Viktor",
+  "text": "Hello world",
+  "created_at": "2026-12-22T17:43:56.472486Z"
+}
+```
+
 ### Error responses
 
 Rejected messages leave the store and the next ID unchanged. Error bodies
@@ -113,6 +135,8 @@ are plain text.
 | The request body cannot be decoded | 400 | `Invalid JSON` |
 | Username is missing, empty, or whitespace only | 400 | `Username is required` |
 | Text is missing, empty, or whitespace only | 400 | `Text is required` |
+| The ID is invalid, such as `abc`, `0`, or `-1` | 400 | `Invalid ID` |
+| No stored message has the requested positive ID | 404 | `Message not found` |
 
 The server checks the username first. If both fields are empty, the response
 is `Username is required`.
@@ -139,6 +163,6 @@ cgo. On Windows, a compatible C compiler must be available on your PATH.
 
 ## Roadmap
 
-The next endpoint is `GET /messages/{id}` for retrieving one message. Planned features
-include chat rooms, PostgreSQL persistence, authentication, and real-time
-delivery over WebSocket.
+Next, we'll separate routing, HTTP handlers, and storage into dedicated
+files. Planned features include chat rooms, PostgreSQL persistence,
+authentication, and real-time delivery over WebSocket.

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -42,6 +43,7 @@ func main() {
 	mux.HandleFunc("GET /health", server.healthHandler)
 	mux.HandleFunc("POST /messages", server.createMessageHandler)
 	mux.HandleFunc("GET /messages", server.getMessagesHandler)
+	mux.HandleFunc("GET /messages/{id}", server.getMessageByIDHandler)
 
 	err := http.ListenAndServe("127.0.0.1:8080", mux)
 	if err != nil {
@@ -113,4 +115,38 @@ func (res *Server) getMessagesHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Println(err)
 	}
+}
+
+func (res *MessageStore) GetByID(id int) (Message, bool) {
+	res.mu.Lock()
+	defer res.mu.Unlock()
+	for _, msg := range res.messages {
+
+		if msg.ID == id {
+			return msg, true
+		}
+
+	}
+	return Message{}, false
+}
+
+func (res *Server) getMessageByIDHandler(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil || id < 1 {
+		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+	msg, ok := res.store.GetByID(id)
+	if !ok {
+		http.Error(w, "Message not found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	err = json.NewEncoder(w).Encode(msg)
+	if err != nil {
+		log.Println(err)
+	}
+
 }

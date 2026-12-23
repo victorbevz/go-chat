@@ -411,3 +411,66 @@ func TestMessagesIntegration(t *testing.T) {
 		}
 	}
 }
+
+func TestGetMessageByIDHandler(t *testing.T) {
+	tests := []struct {
+		name           string
+		id             string
+		expectedStatus int
+		expectedID     int
+	}{
+		{
+			name:           "existing_message",
+			id:             "2",
+			expectedStatus: http.StatusOK,
+			expectedID:     2,
+		},
+		{
+			name:           "not_found",
+			id:             "999",
+			expectedStatus: http.StatusNotFound,
+		},
+		{
+			name:           "invalid_id",
+			id:             "abc",
+			expectedStatus: http.StatusBadRequest,
+		},
+		{
+			name:           "negative_id",
+			id:             "-1",
+			expectedStatus: http.StatusBadRequest,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := MessageStore{
+				nextID: 1,
+			}
+			server := Server{
+				store: &store,
+			}
+			store.Add("Viktor", "Hello")
+			store.Add("Alex", "Hi")
+			mux := http.NewServeMux()
+			mux.HandleFunc("GET /messages/{id}", server.getMessageByIDHandler)
+			req := httptest.NewRequest("GET", "/messages/"+tt.id, nil)
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, req)
+			if rec.Code != tt.expectedStatus {
+				t.Fatalf("Expected: %d, got: %d", tt.expectedStatus, rec.Code)
+			}
+			if rec.Code == http.StatusOK {
+				var response Message
+				decoder := json.NewDecoder(rec.Body)
+				err := decoder.Decode(&response)
+				if err != nil {
+					t.Fatalf("Expected: nil, got: %v", err)
+				}
+				if response.ID != tt.expectedID {
+					t.Fatalf("Expected: %d, got: %d", tt.expectedID, response.ID)
+				}
+			}
+		})
+	}
+}
