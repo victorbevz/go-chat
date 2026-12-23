@@ -1,8 +1,8 @@
 # Go Chat
 
-Go Chat is a chat backend built with Go's standard library. The HTTP API
-accepts messages and returns each saved message with a server-generated ID
-and a UTC timestamp.
+Go Chat is a chat backend built with Go's standard library. Clients can
+post messages and retrieve the full conversation over HTTP. The server
+assigns each message a unique ID and a UTC timestamp.
 
 Messages live in memory. A mutex protects the message list and ID counter
 during concurrent requests. Restarting the server clears the messages and
@@ -25,6 +25,7 @@ second terminal for the requests below. Press Ctrl+C to stop it.
 | --- | --- | --- |
 | GET | `/health` | `200 OK` with the plain text body `ok` |
 | POST | `/messages` | `201 Created` with the saved message as JSON |
+| GET | `/messages` | `200 OK` with a JSON array in insertion order |
 
 ### Check server health
 
@@ -70,6 +71,38 @@ Content-Type: application/json
 }
 ```
 
+### List messages
+
+Send `GET /messages` without a request body. The response includes all
+messages saved since the server started, oldest first. An empty store
+returns `200 OK` with an empty JSON array (`[]`).
+
+```sh
+curl -i http://127.0.0.1:8080/messages
+```
+
+**Example response** after Viktor posts the message above and Alex replies
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+[
+  {
+    "id": 1,
+    "username": "Viktor",
+    "text": "Hello world",
+    "created_at": "2026-12-22T17:43:56.472486Z"
+  },
+  {
+    "id": 2,
+    "username": "Alex",
+    "text": "Hi!",
+    "created_at": "2026-12-22T17:44:02.123Z"
+  }
+]
+```
+
 ### Error responses
 
 Rejected messages leave the store and the next ID unchanged. Error bodies
@@ -86,7 +119,10 @@ is `Username is required`.
 
 ## Tests
 
-Run the storage and HTTP handler tests from the project root.
+Run the full test suite from the project root. It covers the in-memory
+store, request validation, and HTTP responses. An integration test sends
+two POST requests through a shared `ServeMux` and verifies that GET returns
+both messages in order.
 
 ```sh
 go test -v ./...
@@ -103,6 +139,6 @@ cgo. On Windows, a compatible C compiler must be available on your PATH.
 
 ## Roadmap
 
-The next endpoint is `GET /messages` for listing messages. Planned features
+The next endpoint is `GET /messages/{id}` for retrieving one message. Planned features
 include chat rooms, PostgreSQL persistence, authentication, and real-time
 delivery over WebSocket.

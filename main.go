@@ -41,6 +41,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", server.healthHandler)
 	mux.HandleFunc("POST /messages", server.createMessageHandler)
+	mux.HandleFunc("GET /messages", server.getMessagesHandler)
 
 	err := http.ListenAndServe("127.0.0.1:8080", mux)
 	if err != nil {
@@ -103,4 +104,13 @@ func (res *Server) createMessageHandler(w http.ResponseWriter, r *http.Request) 
 		log.Println(err)
 	}
 
+}
+
+func (res *Server) getMessagesHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	err := json.NewEncoder(w).Encode(res.store.GetAll())
+	if err != nil {
+		log.Println(err)
+	}
 }
