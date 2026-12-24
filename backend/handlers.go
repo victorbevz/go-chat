@@ -73,3 +73,23 @@ func (res *Server) createRoomHandler(w http.ResponseWriter, r *http.Request) {
 	room := res.roomStore.Add(name)
 	writeJSON(w, http.StatusCreated, room)
 }
+
+func (res *Server) getRoomsHandler(w http.ResponseWriter, r *http.Request) {
+	rooms := res.roomStore.GetAll()
+	writeJSON(w, http.StatusOK, rooms)
+}
+
+func (res *Server) getRoomByIDHandler(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil || id < 1 {
+		writeError(w, http.StatusBadRequest, "Invalid ID")
+		return
+	}
+	room, ok := res.roomStore.GetByID(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "Room not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, room)
+}
