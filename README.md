@@ -13,11 +13,26 @@ resets the next ID to 1.
 Install Go 1.27.5 or later. From the project root, run
 
 ```sh
+cd backend
 go run .
 ```
 
-The server listens on `http://127.0.0.1:8080`. Keep it running and open a
+The server defaults to `http://127.0.0.1:8080` when `SERVER_ADDR` is unset
+or empty. Keep it running and open a
 second terminal for the requests below. Press Ctrl+C to stop it.
+
+### Use a different address
+
+Set `SERVER_ADDR` to a host and port before starting the server from
+`backend/`. For example, to use port 9090 in PowerShell, run
+
+```powershell
+$env:SERVER_ADDR = "127.0.0.1:9090"
+go run .
+```
+
+Use port 9090 in the examples below. After stopping the server, run
+`Remove-Item Env:SERVER_ADDR` to restore the default for the next launch.
 
 ## HTTP API
 
@@ -127,10 +142,17 @@ Content-Type: application/json
 
 ### Error responses
 
-Rejected messages leave the store and the next ID unchanged. Error bodies
-are plain text.
+Rejected messages leave the store and the next ID unchanged. The message
+handlers return errors as JSON. For example, requesting an unknown ID returns
 
-| Condition | Status | Response body |
+```http
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{"error":"Message not found"}
+```
+
+| Condition | Status | Value of `error` |
 | --- | --- | --- |
 | The request body cannot be decoded | 400 | `Invalid JSON` |
 | Username is missing, empty, or whitespace only | 400 | `Username is required` |
@@ -139,11 +161,11 @@ are plain text.
 | No stored message has the requested positive ID | 404 | `Message not found` |
 
 The server checks the username first. If both fields are empty, the response
-is `Username is required`.
+contains `{"error":"Username is required"}`.
 
 ## Tests
 
-Run the full test suite from the project root. It covers the in-memory
+Run the full test suite from `backend/`. It covers the in-memory
 store, request validation, and HTTP responses. An integration test sends
 two POST requests through a shared `ServeMux` and verifies that GET returns
 both messages in order.
@@ -163,6 +185,5 @@ cgo. On Windows, a compatible C compiler must be available on your PATH.
 
 ## Roadmap
 
-Next, we'll separate routing, HTTP handlers, and storage into dedicated
-files. Planned features include chat rooms, PostgreSQL persistence,
+Next, we'll add chat rooms. Later milestones include PostgreSQL persistence,
 authentication, and real-time delivery over WebSocket.
