@@ -9,10 +9,13 @@ import (
 )
 
 func TestMessagesIntegration(t *testing.T) {
-	store := MessageStore{
+	messageStore := MessageStore{
 		nextID: 1,
 	}
-	server := NewServer(&store)
+	roomStore := RoomStore{
+		nextID: 1,
+	}
+	server := NewServer(&messageStore, &roomStore)
 	mux := server.Routes()
 	body1 := strings.NewReader(`{"username": "Viktor", "text": "Hello"}`)
 	body2 := strings.NewReader(`{"username": "Alex", "text": "Hi"}`)

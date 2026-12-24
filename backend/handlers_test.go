@@ -9,10 +9,13 @@ import (
 )
 
 func TestCreateMessageHandlerSuccess(t *testing.T) {
-	store := MessageStore{
+	messageStore := MessageStore{
 		nextID: 1,
 	}
-	server := NewServer(&store)
+	roomStore := RoomStore{
+		nextID: 1,
+	}
+	server := NewServer(&messageStore, &roomStore)
 	body := strings.NewReader(`{
     	"username": "Viktor",
     	"text": "Hello"
@@ -23,8 +26,8 @@ func TestCreateMessageHandlerSuccess(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("Expected: http.StatusCreated, got: %d", rec.Code)
 	}
-	if len(store.GetAll()) != 1 {
-		t.Fatalf("Expected: 1, got: %d", len(store.GetAll()))
+	if len(messageStore.GetAll()) != 1 {
+		t.Fatalf("Expected: 1, got: %d", len(messageStore.GetAll()))
 	}
 	if rec.Header().Get("Content-Type") != "application/json" {
 		t.Fatalf("Expected: application/json, got: %s", rec.Header().Get("Content-Type"))
@@ -51,10 +54,13 @@ func TestCreateMessageHandlerSuccess(t *testing.T) {
 }
 
 func TestCreateMessageHandlerTrimSpaces(t *testing.T) {
-	store := MessageStore{
+	messageStore := MessageStore{
 		nextID: 1,
 	}
-	server := NewServer(&store)
+	roomStore := RoomStore{
+		nextID: 1,
+	}
+	server := NewServer(&messageStore, &roomStore)
 	body := strings.NewReader(`{"username": "   Viktor   ", "text": "   Hello world   "}`)
 	req := httptest.NewRequest("POST", "/messages", body)
 	rec := httptest.NewRecorder()
@@ -62,7 +68,7 @@ func TestCreateMessageHandlerTrimSpaces(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("Expected: http.StatusCreated, got: %d", rec.Code)
 	}
-	messages := store.GetAll()
+	messages := messageStore.GetAll()
 	if len(messages) != 1 {
 		t.Fatalf("Expected: 1, got: %d", len(messages))
 	}
@@ -124,11 +130,14 @@ func TestCreateMessageHandlerErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store := MessageStore{
+			messageStore := MessageStore{
+				nextID: 1,
+			}
+			roomStore := RoomStore{
 				nextID: 1,
 			}
 			errs := ErrorResponse{}
-			server := NewServer(&store)
+			server := NewServer(&messageStore, &roomStore)
 			body := strings.NewReader(tt.body)
 			req := httptest.NewRequest("POST", "/messages", body)
 			rec := httptest.NewRecorder()
@@ -144,11 +153,11 @@ func TestCreateMessageHandlerErrors(t *testing.T) {
 			if errs.Error != tt.expectedError {
 				t.Fatalf("Expected: %s, got: %s", tt.expectedError, errs.Error)
 			}
-			if store.nextID != 1 {
-				t.Fatalf("Expected: 1, got: %d", store.nextID)
+			if messageStore.nextID != 1 {
+				t.Fatalf("Expected: 1, got: %d", messageStore.nextID)
 			}
-			if len(store.GetAll()) != 0 {
-				t.Fatalf("Expected: 0, got: %d", len(store.GetAll()))
+			if len(messageStore.GetAll()) != 0 {
+				t.Fatalf("Expected: 0, got: %d", len(messageStore.GetAll()))
 			}
 			if rec.Header().Get("Content-Type") != "application/json" {
 				t.Fatalf("Expected: application/json, got: %s", rec.Header().Get("Content-Type"))
@@ -158,10 +167,13 @@ func TestCreateMessageHandlerErrors(t *testing.T) {
 }
 
 func TestGetMessagesHandlerEmpty(t *testing.T) {
-	store := MessageStore{
+	messageStore := MessageStore{
 		nextID: 1,
 	}
-	server := NewServer(&store)
+	roomStore := RoomStore{
+		nextID: 1,
+	}
+	server := NewServer(&messageStore, &roomStore)
 	req := httptest.NewRequest("GET", "/messages", nil)
 	rec := httptest.NewRecorder()
 	server.getMessagesHandler(rec, req)
@@ -178,13 +190,16 @@ func TestGetMessagesHandlerEmpty(t *testing.T) {
 }
 
 func TestGetMessagesHandlerSuccess(t *testing.T) {
-	store := MessageStore{
+	messageStore := MessageStore{
 		nextID: 1,
 	}
-	server := NewServer(&store)
-	store.Add("Viktor", "Hello")
-	store.Add("Alex", "Hi")
-	store.Add("John", "How are you?")
+	roomStore := RoomStore{
+		nextID: 1,
+	}
+	server := NewServer(&messageStore, &roomStore)
+	messageStore.Add("Viktor", "Hello")
+	messageStore.Add("Alex", "Hi")
+	messageStore.Add("John", "How are you?")
 
 	req := httptest.NewRequest("GET", "/messages", nil)
 	rec := httptest.NewRecorder()
@@ -258,12 +273,15 @@ func TestGetMessageByIDHandler(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store := MessageStore{
+			messageStore := MessageStore{
 				nextID: 1,
 			}
-			server := NewServer(&store)
-			store.Add("Viktor", "Hello")
-			store.Add("Alex", "Hi")
+			roomStore := RoomStore{
+				nextID: 1,
+			}
+			server := NewServer(&messageStore, &roomStore)
+			messageStore.Add("Viktor", "Hello")
+			messageStore.Add("Alex", "Hi")
 			mux := server.Routes()
 			req := httptest.NewRequest("GET", "/messages/"+tt.id, nil)
 			rec := httptest.NewRecorder()
@@ -284,4 +302,43 @@ func TestGetMessageByIDHandler(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCreateRoomHandlerSuccess(t *testing.T) {
+	messageStore := MessageStore{
+		nextID: 1,
+	}
+	roomStore := RoomStore{
+		nextID: 1,
+	}
+	server := NewServer(&messageStore, &roomStore)
+	mux := server.Routes()
+	body := strings.NewReader(`{
+		"name": "  General  "
+	}`)
+	req := httptest.NewRequest("POST", "/rooms", body)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("Expected: %d, got: %d", http.StatusCreated, rec.Code)
+	}
+	if len(roomStore.GetAll()) != 1 {
+		t.Fatalf("Expected: %d, got: %d", 1, len(roomStore.GetAll()))
+	}
+	var response Room
+	decoder := json.NewDecoder(rec.Body)
+	err := decoder.Decode(&response)
+	if err != nil {
+		t.Fatalf("Expected: nil, got: %v", err)
+	}
+	if response.Name != "General" {
+		t.Fatalf("Expected: %s, got: %s", "General", response.Name)
+	}
+	if response.ID != 1 {
+		t.Fatalf("Expected: %d, got: %d", 1, response.ID)
+	}
+	if response.CreatedAt.IsZero() {
+		t.Fatalf("Expected time to be set")
+	}
+
 }

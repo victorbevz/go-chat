@@ -31,13 +31,13 @@ func (res *Server) createMessageHandler(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, "Text is required")
 		return
 	}
-	msg := res.store.Add(username, text)
+	msg := res.messageStore.Add(username, text)
 	writeJSON(w, http.StatusCreated, msg)
 
 }
 
 func (res *Server) getMessagesHandler(w http.ResponseWriter, r *http.Request) {
-	messages := res.store.GetAll()
+	messages := res.messageStore.GetAll()
 	writeJSON(w, http.StatusOK, messages)
 }
 
@@ -48,11 +48,28 @@ func (res *Server) getMessageByIDHandler(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "Invalid ID")
 		return
 	}
-	msg, ok := res.store.GetByID(id)
+	msg, ok := res.messageStore.GetByID(id)
 	if !ok {
 		writeError(w, http.StatusNotFound, "Message not found")
 		return
 	}
 	writeJSON(w, http.StatusOK, msg)
 
+}
+
+func (res *Server) createRoomHandler(w http.ResponseWriter, r *http.Request) {
+	req := CreateRoomRequest{}
+	decoder := json.NewDecoder(r.Body)
+	err := decoder.Decode(&req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "Invalid JSON")
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		writeError(w, http.StatusBadRequest, "Name is required")
+		return
+	}
+	room := res.roomStore.Add(name)
+	writeJSON(w, http.StatusCreated, room)
 }

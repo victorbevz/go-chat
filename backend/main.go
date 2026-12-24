@@ -12,10 +12,13 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	store := &MessageStore{
+	messageStore := &MessageStore{
 		nextID: 1,
 	}
-	server := NewServer(store)
+	roomStore := &RoomStore{
+		nextID: 1,
+	}
+	server := NewServer(messageStore, roomStore)
 	httpServer := &http.Server{
 		Addr:              addr,
 		Handler:           server.Routes(),
