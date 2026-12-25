@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,24 +15,12 @@ func (res *Server) healthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (res *Server) createMessageHandler(w http.ResponseWriter, r *http.Request) {
-	req := CreateMessageRequest{}
-	decoder := json.NewDecoder(r.Body)
-	err := decoder.Decode(&req)
+	request, err := decodeMessageRequest(r)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "Invalid JSON")
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	username := strings.TrimSpace(req.Username)
-	text := strings.TrimSpace(req.Text)
-	if username == "" {
-		writeError(w, http.StatusBadRequest, "Username is required")
-		return
-	}
-	if text == "" {
-		writeError(w, http.StatusBadRequest, "Text is required")
-		return
-	}
-	msg := res.messageStore.Add(0, username, text)
+	msg := res.messageStore.Add(0, request.Username, request.Text)
 	writeJSON(w, http.StatusCreated, msg)
 
 }
@@ -106,24 +95,12 @@ func (res *Server) createRoomMessageHandler(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusNotFound, "Room not found")
 		return
 	}
-	req := CreateMessageRequest{}
-	decoder := json.NewDecoder(r.Body)
-	err = decoder.Decode(&req)
+	request, err := decodeMessageRequest(r)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "Invalid JSON")
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	username := strings.TrimSpace(req.Username)
-	text := strings.TrimSpace(req.Text)
-	if username == "" {
-		writeError(w, http.StatusBadRequest, "Username is required")
-		return
-	}
-	if text == "" {
-		writeError(w, http.StatusBadRequest, "Text is required")
-		return
-	}
-	msg := res.messageStore.Add(roomID, username, text)
+	msg := res.messageStore.Add(roomID, request.Username, request.Text)
 	writeJSON(w, http.StatusCreated, msg)
 }
 
@@ -141,4 +118,25 @@ func (res *Server) getRoomMessagesHandler(w http.ResponseWriter, r *http.Request
 	}
 	msgs := res.messageStore.GetByRoomID(id)
 	writeJSON(w, http.StatusOK, msgs)
+}
+
+func decodeMessageRequest(r *http.Request) (CreateMessageRequest, error) {
+	req := CreateMessageRequest{}
+	decoder := json.NewDecoder(r.Body)
+	err := decoder.Decode(&req)
+	if err != nil {
+		err = errors.New("Invalid JSON")
+		return CreateMessageRequest{}, err
+	}
+	req.Username = strings.TrimSpace(req.Username)
+	req.Text = strings.TrimSpace(req.Text)
+	if req.Username == "" {
+		err = errors.New("Username is required")
+		return CreateMessageRequest{}, err
+	}
+	if req.Text == "" {
+		err = errors.New("Text is required")
+		return CreateMessageRequest{}, err
+	}
+	return req, nil
 }
