@@ -69,30 +69,18 @@ func (res *Server) getRoomsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (res *Server) getRoomByIDHandler(w http.ResponseWriter, r *http.Request) {
-	idStr := r.PathValue("id")
-	id, err := strconv.Atoi(idStr)
-	if err != nil || id < 1 {
-		writeError(w, http.StatusBadRequest, "Invalid ID")
-		return
-	}
-	room, ok := res.roomStore.GetByID(id)
-	if !ok {
-		writeError(w, http.StatusNotFound, "Room not found")
+	room, status, err := res.getRoomFromRequest(r)
+	if err != nil {
+		writeError(w, status, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, room)
 }
 
 func (res *Server) createRoomMessageHandler(w http.ResponseWriter, r *http.Request) {
-	roomIDStr := r.PathValue("id")
-	roomID, err := strconv.Atoi(roomIDStr)
-	if err != nil || roomID < 1 {
-		writeError(w, http.StatusBadRequest, "Invalid ID")
-		return
-	}
-	_, ok := res.roomStore.GetByID(roomID)
-	if !ok {
-		writeError(w, http.StatusNotFound, "Room not found")
+	room, status, err := res.getRoomFromRequest(r)
+	if err != nil {
+		writeError(w, status, err.Error())
 		return
 	}
 	request, err := decodeMessageRequest(r)
@@ -100,23 +88,17 @@ func (res *Server) createRoomMessageHandler(w http.ResponseWriter, r *http.Reque
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	msg := res.messageStore.Add(roomID, request.Username, request.Text)
+	msg := res.messageStore.Add(room.ID, request.Username, request.Text)
 	writeJSON(w, http.StatusCreated, msg)
 }
 
 func (res *Server) getRoomMessagesHandler(w http.ResponseWriter, r *http.Request) {
-	idStr := r.PathValue("id")
-	id, err := strconv.Atoi(idStr)
-	if err != nil || id < 1 {
-		writeError(w, http.StatusBadRequest, "Invalid ID")
+	room, status, err := res.getRoomFromRequest(r)
+	if err != nil {
+		writeError(w, status, err.Error())
 		return
 	}
-	_, ok := res.roomStore.GetByID(id)
-	if !ok {
-		writeError(w, http.StatusNotFound, "Room not found")
-		return
-	}
-	msgs := res.messageStore.GetByRoomID(id)
+	msgs := res.messageStore.GetByRoomID(room.ID)
 	writeJSON(w, http.StatusOK, msgs)
 }
 
@@ -139,4 +121,18 @@ func decodeMessageRequest(r *http.Request) (CreateMessageRequest, error) {
 		return CreateMessageRequest{}, err
 	}
 	return req, nil
+}
+
+func (res *Server) getRoomFromRequest(r *http.Request) (room Room, status int, err error) {
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil || id < 1 {
+		return Room{}, http.StatusBadRequest, errors.New("Invalid ID")
+	}
+	room, ok := res.roomStore.GetByID(id)
+	if !ok {
+		return Room{}, http.StatusNotFound, errors.New("Room not found")
+	}
+	return room, http.StatusOK, nil
+
 }
