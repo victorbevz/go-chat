@@ -93,3 +93,36 @@ func (res *Server) getRoomByIDHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, room)
 }
+
+func (res *Server) createRoomMessageHandler(w http.ResponseWriter, r *http.Request) {
+	roomIDStr := r.PathValue("id")
+	roomID, err := strconv.Atoi(roomIDStr)
+	if err != nil || roomID < 1 {
+		writeError(w, http.StatusBadRequest, "Invalid ID")
+		return
+	}
+	_, ok := res.roomStore.GetByID(roomID)
+	if !ok {
+		writeError(w, http.StatusNotFound, "Room not found")
+		return
+	}
+	req := CreateMessageRequest{}
+	decoder := json.NewDecoder(r.Body)
+	err = decoder.Decode(&req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "Invalid JSON")
+		return
+	}
+	username := strings.TrimSpace(req.Username)
+	text := strings.TrimSpace(req.Text)
+	if username == "" {
+		writeError(w, http.StatusBadRequest, "Username is required")
+		return
+	}
+	if text == "" {
+		writeError(w, http.StatusBadRequest, "Text is required")
+		return
+	}
+	msg := res.messageStore.Add(roomID, username, text)
+	writeJSON(w, http.StatusCreated, msg)
+}

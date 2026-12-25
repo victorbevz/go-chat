@@ -17,6 +17,7 @@ func (res *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /rooms", res.createRoomHandler)
 	mux.HandleFunc("GET /rooms", res.getRoomsHandler)
 	mux.HandleFunc("GET /rooms/{id}", res.getRoomByIDHandler)
+	mux.HandleFunc("POST /rooms/{id}/messages", res.createRoomMessageHandler)
 	return mux
 }
 
