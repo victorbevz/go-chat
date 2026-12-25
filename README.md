@@ -1,12 +1,10 @@
 # Go Chat
 
-Go Chat is an HTTP API built with Go's standard library. Clients can create
-rooms, post messages, and read each room's history. The server assigns IDs
-and UTC timestamps to rooms and messages.
+I'm building a chat app in Go. So far, you can create rooms, send messages
+and read a room's history through the HTTP API.
 
-Each in-memory store uses a mutex to protect its data and ID counter.
-Restarting the server clears all rooms and messages and resets both
-ID counters to 1.
+The backend uses Go's standard library and keeps everything in memory.
+Restarting the server clears all rooms and messages. IDs start at 1 again.
 
 ## Run locally
 
@@ -234,6 +232,9 @@ store, request validation, and HTTP responses. An integration test sends
 two POST requests through a shared `ServeMux` and verifies that GET returns
 both messages in order.
 
+The room lookup tests use a stub to check the response and a spy to check
+which ID reaches the store. Invalid IDs should never reach it.
+
 ```sh
 go test -v ./...
 ```
@@ -249,10 +250,9 @@ cgo. On Windows, a compatible C compiler must be available on your PATH.
 
 ## Roadmap
 
-The server now uses Go interfaces for room and message storage. Next, we'll
-design the PostgreSQL schema and migrations, then connect the server to
-PostgreSQL while keeping the in-memory stores for fast tests.
+Next up is PostgreSQL so rooms and messages survive a restart. I'll keep
+the in-memory stores for tests.
 
-Later milestones include authentication and access control, concurrent message
-delivery over WebSocket, online presence, multi-client testing, a web client,
-and deployment with Docker and CI/CD.
+After that, I plan to add user accounts, room permissions, live messages
+over WebSocket and online status. I'll also build a web client, test it
+with multiple users and set up deployment with Docker and CI/CD.
