@@ -4,6 +4,7 @@ import "time"
 
 type Message struct {
 	ID        int       `json:"id"`
+	RoomID    int       `json:"room_id"`
 	Username  string    `json:"username"`
 	Text      string    `json:"text"`
 	CreatedAt time.Time `json:"created_at"`

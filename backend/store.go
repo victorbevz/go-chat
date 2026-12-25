@@ -11,10 +11,12 @@ type MessageStore struct {
 	nextID   int
 }
 
-func (res *MessageStore) Add(username string, text string) Message {
+func (res *MessageStore) Add(roomID int, username string, text string) Message {
 	res.mu.Lock()
 	defer res.mu.Unlock()
-	msg := Message{}
+	msg := Message{
+		RoomID: roomID,
+	}
 	msg.ID = res.nextID
 	msg.Username = username
 	msg.Text = text
@@ -45,4 +47,17 @@ func (res *MessageStore) GetByID(id int) (Message, bool) {
 
 	}
 	return Message{}, false
+}
+
+func (res *MessageStore) GetByRoomID(roomID int) []Message {
+	res.mu.Lock()
+	defer res.mu.Unlock()
+	messageList := make([]Message, 0)
+	for _, msg := range res.messages {
+		if msg.RoomID == roomID {
+			messageList = append(messageList, msg)
+		}
+
+	}
+	return messageList
 }

@@ -31,7 +31,7 @@ func (res *Server) createMessageHandler(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, "Text is required")
 		return
 	}
-	msg := res.messageStore.Add(username, text)
+	msg := res.messageStore.Add(0, username, text)
 	writeJSON(w, http.StatusCreated, msg)
 
 }

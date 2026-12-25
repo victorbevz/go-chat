@@ -197,9 +197,9 @@ func TestGetMessagesHandlerSuccess(t *testing.T) {
 		nextID: 1,
 	}
 	server := NewServer(&messageStore, &roomStore)
-	messageStore.Add("Viktor", "Hello")
-	messageStore.Add("Alex", "Hi")
-	messageStore.Add("John", "How are you?")
+	messageStore.Add(0, "Viktor", "Hello")
+	messageStore.Add(0, "Alex", "Hi")
+	messageStore.Add(0, "John", "How are you?")
 
 	req := httptest.NewRequest("GET", "/messages", nil)
 	rec := httptest.NewRecorder()
@@ -280,8 +280,8 @@ func TestGetMessageByIDHandler(t *testing.T) {
 				nextID: 1,
 			}
 			server := NewServer(&messageStore, &roomStore)
-			messageStore.Add("Viktor", "Hello")
-			messageStore.Add("Alex", "Hi")
+			messageStore.Add(0, "Viktor", "Hello")
+			messageStore.Add(0, "Alex", "Hi")
 			mux := server.Routes()
 			req := httptest.NewRequest("GET", "/messages/"+tt.id, nil)
 			rec := httptest.NewRecorder()

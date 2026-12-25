@@ -9,7 +9,7 @@ func TestMessageStoreAdd(t *testing.T) {
 	store := MessageStore{
 		nextID: 1,
 	}
-	msg := store.Add("Viktor", "Hello")
+	msg := store.Add(0, "Viktor", "Hello")
 	if msg.ID != 1 {
 		t.Fatalf("Expected: 1, got: %d", msg.ID)
 	}
@@ -41,9 +41,9 @@ func TestMessageStoreGetAll(t *testing.T) {
 		{Username: "John", Text: "How are you?"},
 	}
 
-	store.Add("Viktor", "Hello")
-	store.Add("Alex", "Hi")
-	store.Add("John", "How are you?")
+	store.Add(0, "Viktor", "Hello")
+	store.Add(0, "Alex", "Hi")
+	store.Add(0, "John", "How are you?")
 
 	messages := store.GetAll()
 	if len(messages) != 3 {
@@ -75,7 +75,7 @@ func TestMessageStoreGetAllIndependentCopy(t *testing.T) {
 	store := MessageStore{
 		nextID: 1,
 	}
-	store.Add("Viktor", "Hello")
+	store.Add(0, "Viktor", "Hello")
 	messages := store.GetAll()
 	if len(messages) != 1 {
 		t.Fatalf("Expected: 1, got: %d", len(messages))
@@ -101,7 +101,7 @@ func TestMessageStoreConcurrentAdd(t *testing.T) {
 	for range 100 {
 		go func() {
 			defer wg.Done()
-			store.Add("Viktor", "Hello")
+			store.Add(0, "Viktor", "Hello")
 		}()
 	}
 	wg.Wait()
@@ -123,5 +123,33 @@ func TestMessageStoreConcurrentAdd(t *testing.T) {
 	}
 	if store.nextID != 101 {
 		t.Fatalf("Expected: 101, got: %d", store.nextID)
+	}
+}
+
+func TestMessageStoreGetByRoomID(t *testing.T) {
+	messageStore := MessageStore{
+		nextID: 1,
+	}
+	messageStore.Add(1, "Viktor", "Hello")
+	messageStore.Add(2, "Alex", "Gaming")
+	messageStore.Add(1, "Max", "Hi")
+	messageStore.Add(2, "John", "Minecraft")
+
+	messageList1 := messageStore.GetByRoomID(1)
+	if len(messageList1) != 2 {
+		t.Fatalf("Expected: 2, got: %d", len(messageList1))
+	}
+	if messageList1[0].ID != 1 {
+		t.Fatalf("Expected: 1, got: %d", messageList1[0].ID)
+	}
+	if messageList1[1].ID != 3 {
+		t.Fatalf("Expected: 3, got: %d", messageList1[1].ID)
+	}
+	if messageList1[0].RoomID != 1 || messageList1[1].RoomID != 1 {
+		t.Fatalf("Expected: 1, got: %v", messageList1)
+	}
+	wrongIDList := messageStore.GetByRoomID(999)
+	if len(wrongIDList) != 0 {
+		t.Fatalf("Expected: 0, got: %d", len(wrongIDList))
 	}
 }
