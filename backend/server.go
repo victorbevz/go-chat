@@ -3,8 +3,8 @@ package main
 import "net/http"
 
 type Server struct {
-	messageStore *MessageStore
-	roomStore    *RoomStore
+	messageStore MessageRepository
+	roomStore    RoomRepository
 }
 
 func (res *Server) Routes() http.Handler {
@@ -22,6 +22,6 @@ func (res *Server) Routes() http.Handler {
 	return mux
 }
 
-func NewServer(messageStore *MessageStore, roomStore *RoomStore) *Server {
+func NewServer(messageStore MessageRepository, roomStore RoomRepository) *Server {
 	return &Server{messageStore: messageStore, roomStore: roomStore}
 }

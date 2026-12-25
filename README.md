@@ -249,5 +249,10 @@ cgo. On Windows, a compatible C compiler must be available on your PATH.
 
 ## Roadmap
 
-Next, we'll add JSON file storage. Later milestones include PostgreSQL persistence,
-authentication, and real-time delivery over WebSocket.
+The server now uses Go interfaces for room and message storage. Next, we'll
+design the PostgreSQL schema and migrations, then connect the server to
+PostgreSQL while keeping the in-memory stores for fast tests.
+
+Later milestones include authentication and access control, concurrent message
+delivery over WebSocket, online presence, multi-client testing, a web client,
+and deployment with Docker and CI/CD.
