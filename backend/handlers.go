@@ -126,3 +126,19 @@ func (res *Server) createRoomMessageHandler(w http.ResponseWriter, r *http.Reque
 	msg := res.messageStore.Add(roomID, username, text)
 	writeJSON(w, http.StatusCreated, msg)
 }
+
+func (res *Server) getRoomMessagesHandler(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil || id < 1 {
+		writeError(w, http.StatusBadRequest, "Invalid ID")
+		return
+	}
+	_, ok := res.roomStore.GetByID(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "Room not found")
+		return
+	}
+	msgs := res.messageStore.GetByRoomID(id)
+	writeJSON(w, http.StatusOK, msgs)
+}
